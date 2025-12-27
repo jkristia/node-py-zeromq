@@ -1,78 +1,41 @@
 # TsPyZeroMq
 
-Node.js (TypeScript) gateway talking to a Python ZeroMQ service via DEALER/ROUTER sockets.
+TypeScript Express gateway (“MyApp”) that forwards HTTP calls to a Python asyncio ROUTER service (“NumberService”) over ZeroMQ. Used to explore DEALER/ROUTER patterns, concurrent request handling, and cross-language messaging.
 
-## Project Layout
+## Components
 
-- `myapp/`: Express backend (TypeScript) exposing HTTP API and forwarding messages over ZeroMQ DEALER socket.
-- `numberService/`: Async Python ROUTER service responding to requests.
-- `docker-compose.yml`: Spins up both services for local integration tests.
-- `requirements.txt`: Python dependencies for NumberService.
+- **myapp/** – Node.js 20+ service written in TypeScript. Exposes `/health` and `/api/number-service/test`, then relays test messages to NumberService via ZeroMQ DEALER.
+- **numberService/** – Python 3.12 async worker built with `pyzmq`. Listens on a ROUTER socket and returns timestamped responses.
+- **docker-compose.yml** – Boots NumberService plus two MyApp instances (`session-1` on port 8001 and `session-2` on port 8002) to demonstrate concurrent clients.
+- **concurrency_test.py** – Async httpx script that verifies both sessions’ `/health` endpoints and hammers `/api/number-service/test` five times in parallel.
 
 ## Prerequisites
 
 - Node.js 20+
 - Python 3.12+
-- `pip` and `virtualenv` (for local Python work)
-- Docker + Docker Compose (optional, for container workflow)
+- Docker + Docker Compose (for the container workflow)
 
-## Setup
-
-### MyApp (TypeScript)
+## Quick Start
 
 ```bash
-cd myapp
-npm install
-npm run dev
+make install             # sets up Python venv + npm packages
+make compose-build-run   # rebuilds images and launches all services
+python concurrency_test.py
 ```
 
-Environment variables:
+Use `make compose-down` when you are done.
 
-| Name | Default | Description |
-| --- | --- | --- |
-| `SESSION_ID` | `session-1` | Session identifier passed to NumberService |
-| `HTTP_PORT` | `8001` | Port for Express server |
-| `NUMBER_SERVICE_ENDPOINT` | `tcp://numberservice:5555` | ZeroMQ endpoint for NumberService |
+## Development Tips
 
-### NumberService (Python)
+- Run MyApp locally with CLI flags instead of env vars:
+  ```bash
+  cd myapp
+  npm run dev -- --session-id=session-1 --http-port=8001 --router-endpoint=tcp://127.0.0.1:5555
+  ```
+- Start NumberService directly in another shell:
+  ```bash
+  python numberService/src/main.py --router-endpoint=tcp://127.0.0.1:5555
+  ```
+- Smoke-test the whole path at any time via `python concurrency_test.py`; it will fail fast if either service is unreachable or the ZeroMQ hop is unhealthy.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python numberService/src/main.py
-```
-
-Set `ROUTER_ENDPOINT` (default `tcp://*:5555`) to change the bind address.
-
-### Docker Compose
-
-```bash
-docker compose up --build
-```
-
-This starts NumberService and one MyApp instance (session 1, port 8001).
-
-## API Contract
-
-**Endpoint:** `POST /api/number-service/test`
-
-**Request body:**
-
-```json
-{
-  "transactionId": "abc-123"
-}
-```
-
-**Response body:**
-
-```json
-{
-  "sessionId": "session-1",
-  "transactionId": "abc-123",
-  "timestamp": "2024-09-18T12:34:56.000Z"
-}
-```
-
-Timestamp is produced by NumberService using UTC ISO-8601 format.
+The HTTP surface intentionally stays small (health check + test endpoint) so you can focus on ZeroMQ behavior, CLI-driven configs, and multi-instance orchestration.
