@@ -1,0 +1,49 @@
+# Project Notes: TsPyZeroMq
+
+NodeJs (TypeScript) app connecting to python service using async ZeroMQ
+
+## Project Overview
+
+This projects consists of:
+- MyApp, a nodejs app which will communicate with python service using async zeromq (DEALER)
+- NumberService, python async service with zeromq (ROUTER)
+
+
+## Design decisions
+- node version: 20+
+- python version: 3.12+
+- **MyApp:**
+	- use async epxress for server api, zeromq (DEALER) for communicating with NumberService
+	- encapsulate express app in typescript class Main. This is the entry point for the backend app
+    - pass session id and http port to app (this will be used when running multiple instances in docker compose)
+	- structure:
+		- `myapp/src/main.ts`
+	- cleanly handle SIGTERM    
+    - add launch config for run and debug MyApp
+    - add api for testing connection to numberservice, the request should include session and a transaction id, the response should include session, transaction id, timestamp
+        - the message from MyApp should be a defined interface
+        - the returned message should be a defined interface
+- **NumberService**
+	- use ZeroMQ (ROUTER), run async, handle concurrent requests from multiple clients
+	- structure:
+		- `numberService/src/main.py`
+	- cleanly handle SIGTERM
+    - add launch config for run and debyg NumberService
+    - handle test api message from client, define dataclass for request and response
+        - serialize as json
+- **Docker Compose**
+    - create compose file which
+        - instantiate NumberService
+        - instantiate 1 instance MyApp, session 1, port 8001, wait for NumberService to be up
+
+
+## Coding Guidelines
+- **TypeScript:**
+	- Strict mode enabled
+	- use express for API
+	- follow typescript naming conversion for files, classes and variables
+	- all variables, parameters and return values must be typed
+- **Python:**
+	- use async zeromq for service
+	- follow python naming convention for files, classes and variables
+	- all variables, parameters and return values must be typed
