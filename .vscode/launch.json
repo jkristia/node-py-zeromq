@@ -1,0 +1,31 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "pwa-node",
+            "request": "launch",
+            "name": "Debug MyApp",
+            "cwd": "${workspaceFolder}/myapp",
+            "runtimeExecutable": "npm",
+            "runtimeArgs": [
+                "run",
+                "dev",
+                "--",
+                "--session-id=session-1",
+                "--http-port=8001",
+                "--router-endpoint=tcp://127.0.0.1:5555"
+            ],
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "python",
+            "request": "launch",
+            "name": "Debug NumberService",
+            "program": "${workspaceFolder}/numberService/src/main.py",
+            "console": "integratedTerminal",
+            "args": [
+                "--router-endpoint=tcp://*:5555"
+            ]
+        }
+    ]
+}

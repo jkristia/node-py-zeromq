@@ -1,0 +1,12 @@
+
+@debug_host = http://localhost:8001
+
+### myapp in debugger / health
+GET {{debug_host}}/health
+
+###
+POST {{debug_host}}/api/number-service/test
+Content-Type: application/json
+
+{
+}

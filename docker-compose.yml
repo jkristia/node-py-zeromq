@@ -1,0 +1,41 @@
+version: "3.9"
+
+services:
+  numberservice:
+    build:
+      context: .
+      dockerfile: numberService/Dockerfile
+    container_name: ts-py-zeromq-numberservice
+    command: [ "python", "numberService/src/main.py", "--router-endpoint=tcp://*:5555" ]
+    ports:
+      - "5555:5555"
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import socket; s = socket.create_connection(('127.0.0.1', 5555), 1); s.close()" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  myapp-session-1:
+    build:
+      context: ./myapp
+    container_name: ts-py-zeromq-myapp-session-1
+    command: [ "node", "dist/main.js", "--session-id=session-1", "--http-port=8001", "--router-endpoint=tcp://numberservice:5555" ]
+    ports:
+      - "8001:8001"
+    depends_on:
+      numberservice:
+        condition: service_healthy
+    restart: unless-stopped
+
+  myapp-session-2:
+    build:
+      context: ./myapp
+    container_name: ts-py-zeromq-myapp-session-2
+    command: [ "node", "dist/main.js", "--session-id=session-2", "--http-port=8002", "--router-endpoint=tcp://numberservice:5555" ]
+    ports:
+      - "8002:8002"
+    depends_on:
+      numberservice:
+        condition: service_healthy
+    restart: unless-stopped
